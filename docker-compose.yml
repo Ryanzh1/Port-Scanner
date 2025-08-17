@@ -1,0 +1,42 @@
+version: '3'
+services:
+  receiver:
+    build: .
+    container_name: portscan-receiver
+    ports:
+      - "5000:5000"
+    environment:
+      - PORTSCAN_RECEIVER_PORT=5000
+      - PORTSCAN_DB_PATH=/app/portscan_results.db
+      - PORTSCAN_LOG_LEVEL=INFO
+    volumes:
+      - portscan_data:/app
+
+  scanner1:
+    build: .
+    container_name: portscan-scanner1
+    command: python scanner.py
+    environment:
+      - TARGET_HOST=scanme.nmap.org
+      - HTTP_ENDPOINT=http://receiver:5000/receive_ports
+      - TCP_PORTS=80,443
+      - UDP_PORTS=53
+      - SCANNER_LOG_LEVEL=INFO
+    depends_on:
+      - receiver
+
+  scanner2:
+    build: .
+    container_name: portscan-scanner2
+    command: python scanner.py
+    environment:
+      - TARGET_HOST=example.com
+      - HTTP_ENDPOINT=http://receiver:5000/receive_ports
+      - TCP_PORTS=22,8080
+      - UDP_PORTS=123
+      - SCANNER_LOG_LEVEL=INFO
+    depends_on:
+      - receiver
+
+volumes:
+  portscan_data:
